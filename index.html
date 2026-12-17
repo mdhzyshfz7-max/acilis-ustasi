@@ -1349,6 +1349,7 @@ button:disabled {
 .quality-badge,
 .badge-best,
 .badge-good,
+.badge-tricky,
 .badge-inaccuracy,
 .badge-blunder,
 .badge-mistake,
@@ -1375,6 +1376,10 @@ button:disabled {
   background: rgba(56, 189, 248, 0.16);
   color: #7dd3fc;
   border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.badge-tricky {
+  border: 1px solid rgba(155, 89, 182, 0.55);
 }
 
 .badge-inaccuracy {
@@ -3123,12 +3128,20 @@ button:disabled {
   color: #ffffff;
 }
 
+.sq-move-badge.mb-tricky,
+.mb-tricky {
+  background-color: #9b59b6;
+  color: #ffffff;
+}
+
 .sq-move-badge.mb-best,
 .mb-best {
   background-color: #81b64c;
   color: #ffffff;
 }
 
+.sq-move-badge.mb-excellent,
+.mb-excellent,
 .sq-move-badge.mb-good,
 .mb-good {
   background-color: #96bc4b;
@@ -3799,6 +3812,7 @@ body.evil-dodo-mode .eval-fill-white {
   --accent-gold-soft: rgba(229, 184, 75, 0.14);
   --cls-brilliant: #1baca6;
   --cls-great: #5c8bb0;
+  --cls-tricky: #9b59b6;
   --cls-best: #96bc4b;
   --cls-good: #96af8b;
   --cls-book: #a88865;
@@ -5083,6 +5097,12 @@ body {
   color: #ffffff;
 }
 
+.cls-tricky,
+.badge-tricky {
+  background: var(--cls-tricky, #9b59b6);
+  color: #ffffff;
+}
+
 .cls-best,
 .badge-best {
   background: #96bc4b;
@@ -5139,6 +5159,10 @@ body {
 
 .coach-card.coach-great {
   border-left-color: #5c8bb0;
+}
+
+.coach-card.coach-tricky {
+  border-left-color: var(--cls-tricky, #9b59b6);
 }
 
 .coach-card.coach-inaccuracy {
@@ -5863,10 +5887,12 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* Row-level count highlights for all 8 classifications */
+/* Hamle türlerine göre özet sayaçlarının renkleri */
 .review-cls-table .row-brilliant .review-cls-num:not(.is-zero) { color: #1baca6; }
 .review-cls-table .row-great .review-cls-num:not(.is-zero) { color: #7aa7ca; }
+.review-cls-table .row-tricky .review-cls-num:not(.is-zero) { color: #9b59b6; }
 .review-cls-table .row-best .review-cls-num:not(.is-zero) { color: #96bc4b; }
+.review-cls-table .row-excellent .review-cls-num:not(.is-zero) { color: #96bc4b; }
 .review-cls-table .row-good .review-cls-num:not(.is-zero) { color: #96af8b; }
 .review-cls-table .row-book .review-cls-num:not(.is-zero) { color: #c4a480; }
 .review-cls-table .row-inaccuracy .review-cls-num:not(.is-zero) { color: #f7c631; }
@@ -8876,7 +8902,9 @@ html, body { overflow-x: hidden; background: #302e2b; color: #f1f1f1; }
 }
 .mc-sym.mb-brilliant { background: #1baca6; }
 .mc-sym.mb-great { background: #5c8bb0; }
+.mc-sym.mb-tricky { background: #9b59b6; }
 .mc-sym.mb-best { background: #81b64c; }
+.mc-sym.mb-excellent { background: #96bc4b; }
 .mc-sym.mb-good { background: #96bc4b; }
 .mc-sym.mb-book { background: #a88865; }
 .mc-sym.mb-inaccuracy { background: #f7c631; color: #1f1d1a; }
@@ -10731,7 +10759,7 @@ body.board-fullscreen-mode .board-controls-bar .btn-fullscreen-board { display: 
             </div>
             <div class="engine-status-wrap" style="margin-bottom:8px;">
               <div class="inline-row" style="margin-bottom:4px;">
-                <span id="eval-source-badge" class="engine-source-badge src-zoktan10alfa">Zoktan 1.0 (EA)</span>
+                <span id="eval-source-badge" class="engine-source-badge src-zoktan10alfa">Zoktan 3400</span>
                 <div class="engine-meta-right">
                   <span id="eval-depth-text" class="engine-depth-text">Derinlik: --</span>
                 </div>
@@ -11256,14 +11284,14 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
   <div id="toast-box" class="toast-box hidden"></div>
 
   <!-- Açılış gözcüsü: yüklenirken durumu, açılamazsa nedenini yazar. En eski tarayıcıda da çalışsın diye ES5. -->
-  <div id="acilis-durumu" role="status" style="position:fixed;left:8px;right:8px;bottom:80px;z-index:100000;padding:12px;border-radius:10px;background:#fff;color:#111;font:15px/1.5 sans-serif;word-break:break-word;text-align:center">Uygulama yükleniyor… (sürüm 17.12 08:49)</div>
+  <div id="acilis-durumu" role="status" style="position:fixed;left:8px;right:8px;bottom:80px;z-index:100000;padding:12px;border-radius:10px;background:#fff;color:#111;font:15px/1.5 sans-serif;word-break:break-word;text-align:center">Uygulama yükleniyor… (sürüm 17.12 19:26)</div>
   <script>
     window.__acilis = { tamam: false, hatalar: [], bitti: null };
     (function () {
       var a = window.__acilis, kutu = document.getElementById('acilis-durumu'), bas = null, tiklama = 0, bos = 0;
       function goster(baslik) {
         kutu.style.display = 'block';
-        kutu.textContent = baslik + ' Bu yazının ekran görüntüsünü gönder. SÜRÜM: 17.12 08:49 || HATA: ' +
+        kutu.textContent = baslik + ' Bu yazının ekran görüntüsünü gönder. SÜRÜM: 17.12 19:26 || HATA: ' +
           (a.hatalar.length ? a.hatalar.slice(0, 4).join(' || ') : 'bildirilen hata yok') +
           ' || TARAYICI: ' + navigator.userAgent;
       }
@@ -50834,11 +50862,11 @@ const OPENINGS_DB = [
 <script>// Uygulamadaki Zoktan'ın sürüm bilgisi. araclar/zoktan_guncelle.mjs yazar; elle değiştirme.
 (function () {
   var surum = {
-  "ad": "Zoktan 1.0 (EA)",
+  "ad": "Zoktan 3400",
   "ag": "ag5",
   "tarih": "2026-12-17",
   "cpCarpani": 1.045,
-  "olcum": "ag4'lü kardeş sürümü bilgisayarda 3415 (3373–3456) ölçüldü. Bu sürüm önceki ağı 592 maçta +47 ±20 Elo geçti. Tablette ölçülmedi."
+  "olcum": "Bilgisayarda 5 güçlü rakibe karşı 1200 maçta 3381 (%95 aralık 3364–3402) ölçüldü. Tablette ölçülmedi."
 };
   globalThis.ZoktanSurum = surum;
   if (typeof module !== 'undefined' && module.exports) module.exports = surum;
@@ -54957,6 +54985,71 @@ const OPENINGS_DB = [
   if (typeof module !== 'undefined' && module.exports) module.exports = Koc;
 })(globalThis);
 </script>
+<script>// "Tuzaklı" hamle: yalnız İyi ya da Şüpheli bir hamlenin yerine geçer. Kural ve ölçüm: raporlar/tuzakli.md
+// Tahta: ChessEngine. Koc._ic içindeki çatal, mat ve taş değişimi hesapları kullanılır.
+(function (kok) {
+  'use strict';
+  const DEGER = { P: 100, N: 300, B: 320, R: 500, Q: 900, K: 0 };
+  const AYAR = { enCokOynanma: 0.5, zorlukEnAz: 0.3, hataKaybi: 10, fedaEnAz: 150 };
+  const karsi = r => r === 'w' ? 'b' : 'w';
+
+  // Hamlenin kurduğu tehditler: feda, çatal, bir hamlede mat.
+  function turler(once, hamle, sonra) {
+    const ic = kok.Koc._ic, renk = hamle.piece[0], rakip = karsi(renk), t = [];
+    const alinan = hamle.captured ? DEGER[hamle.captured[1]] : 0;
+    let feda = (ic.see(sonra, hamle.to, rakip) || 0) - alinan;
+    if (hamle.piece[1] === 'P' && !hamle.promo) feda = 0;
+    // Hamleyle birlikte açıkta bırakılan başka bir taş
+    if (feda < AYAR.fedaEnAz) for (let k = 0; k < 64; k++) {
+      const p = sonra.board[k];
+      if (!p || p[0] !== renk || k === hamle.to || 'PK'.includes(p[1]) || once.board[k] !== p) continue;
+      const yeni = ic.see(sonra, k, rakip) || 0;
+      if (yeni - alinan >= AYAR.fedaEnAz && (ic.see(once, k, rakip) || 0) < AYAR.fedaEnAz) { feda = yeni - alinan; break; }
+    }
+    if (feda >= AYAR.fedaEnAz) t.push('feda');
+    if (ic.catalBul(sonra, hamle.to, renk, true)) t.push('catal');
+    if (!sonra.inCheck(rakip) && ic.matBirBul(sonra, renk) && (once.inCheck(renk) || !ic.matBirBul(once, renk))) t.push('mat');
+    return t;
+  }
+
+  // Geri çekilme ve basit geri alma sayılmaz.
+  function disarida(hamle, oncekiHamle) {
+    const ileri = (hamle.from >> 3) - (hamle.to >> 3), renk = hamle.piece[0];
+    if (!hamle.captured && (renk === 'w' ? ileri < 0 : ileri > 0)) return 'geri';
+    if (hamle.captured && oncekiHamle && oncekiHamle.captured && oncekiHamle.to === hamle.to) return 'gerialma';
+    return null;
+  }
+
+  // Rakibin bu Elo'da en az hataKaybi yüzde puan kaybettiren bir yanıt verme olasılığı (0..1).
+  // yanitlar: [{ kazanma (rakip gözüyle, 0..100), oynanma (0..1) }], bütün yasal yanıtlar.
+  function zorluk(yanitlar) {
+    const enIyi = Math.max(...yanitlar.map(y => y.kazanma));
+    let hata = 0, toplam = 0;
+    for (const y of yanitlar) { toplam += y.oynanma; if (enIyi - y.kazanma >= AYAR.hataKaybi) hata += y.oynanma; }
+    return toplam > 0 ? hata / toplam : 0;
+  }
+
+  // enIyi: motorun hamlesi, enIyiSonra: o hamleden sonraki tahta. oynanma: bu Elo'da hamlenin oynanma olasılığı (0..1).
+  // zorluk verilmezse ucuz koşullar denetlenir; tuzakli yalnız zorluk da yeterse doğru olur.
+  function degerlendir({ once, hamle, sonra, oncekiHamle, enIyi, enIyiSonra, oynanma, zorluk: z }) {
+    const d = disarida(hamle, oncekiHamle);
+    if (d) return { tuzakli: false, neden: d, turler: [] };
+    const t = turler(once, hamle, sonra);
+    if (!t.length) return { tuzakli: false, neden: 'tehditYok', turler: t };
+    if (!(oynanma <= AYAR.enCokOynanma)) return { tuzakli: false, neden: 'yaygin', turler: t };
+    const e = enIyi && enIyiSonra ? turler(once, enIyi, enIyiSonra) : null;
+    if (!e) return { tuzakli: false, neden: 'enIyiYok', turler: t };
+    if (t.some(x => e.includes(x))) return { tuzakli: false, neden: 'enIyiAyniTehdit', turler: t };
+    if (z === undefined) return { tuzakli: false, neden: 'zorlukGerekli', turler: t };
+    if (!(z >= AYAR.zorlukEnAz)) return { tuzakli: false, neden: 'rakipRahat', turler: t };
+    return { tuzakli: true, neden: null, turler: t };
+  }
+
+  const Tuzakli = { degerlendir, zorluk, turler, disarida, AYAR };
+  kok.Tuzakli = Tuzakli;
+  if (typeof module !== 'undefined' && module.exports) module.exports = Tuzakli;
+})(globalThis);
+</script>
 <script>// ============================================================================
 // 6. 3-PART AI SYSTEM & KRALIYET YOLU PROGRESSION
 // ============================================================================
@@ -57366,6 +57459,13 @@ const MOVE_CLASSIFICATIONS = {
     cssClass: 'mb-great',
     color: '#5c8bb0'
   },
+  tricky: {
+    key: 'tricky',
+    symbol: '!?',
+    labelTr: 'Tuzaklı',
+    cssClass: 'mb-tricky',
+    color: '#9b59b6'
+  },
   best: {
     key: 'best',
     symbol: '★',
@@ -57562,6 +57662,29 @@ function _lookupBookMove(fenBefore, fenAfter, playedSan, winDrop) {
   return { isBook: true, openingName };
 }
 
+function tuzakliElo(bilinenElo) {
+  if (Number.isFinite(bilinenElo) && bilinenElo > 0) return bilinenElo;
+  const hesap = typeof SatrancAccountSystem === 'undefined' ? null : SatrancAccountSystem.getActiveAccount();
+  const profilElo = hesap ? hesap.snapshot?.eslesme?.elo :
+    (typeof SatrancSaveManager === 'undefined' ? undefined : SatrancSaveManager._misafirEslesme?.elo);
+  return Number.isFinite(profilElo) && profilElo > 0 ? profilElo : 1500;
+}
+
+function tuzakliAdayi(sinif, fenOnce, fenSonra, san) {
+  return (sinif === 'good' || sinif === 'inaccuracy') && !_lookupBookMove(fenOnce, fenSonra, san, 0).isBook;
+}
+
+function tuzakliKocMetni({ turler, dogruYanit }, temelSinif) {
+  const turAdlari = { feda: 'feda', catal: 'çatal', mat: 'mat tehdidi' };
+  const fikirler = turler.map(tur => turAdlari[tur]);
+  const fikir = fikirler.length === 1 ? fikirler[0] :
+    fikirler.slice(0, -1).join(', ') + ' ve ' + fikirler.at(-1);
+  const motor = temelSinif === 'inaccuracy'
+    ? 'Bu riskli bir hamle ve motor daha güçlü bir seçenek buluyor.'
+    : 'Motor bu konumda daha güçlü bir hamle buluyor.';
+  return `Bu hamlede ${fikir} var. Bu seviyede rakipler savunmayı sıkça kaçırır ama ${dogruYanit.san} ile karşılık verebilir. ${motor}`;
+}
+
 function _classifyEvaluatedMove(params) {
   const {
     fenBefore,
@@ -57739,6 +57862,7 @@ const GameReviewer = (function createGameReviewer() {
     return {
       brilliant: 0,
       great: 0,
+      tricky: 0,
       best: 0,
       excellent: 0,
       book: 0,
@@ -57828,6 +57952,7 @@ const GameReviewer = (function createGameReviewer() {
 
     const { startFen, rawMoves } = _normalizeMovesInput(sanMovesOrHistory, opts);
     const engine = new ChessEngine(startFen);
+    const elolar = { w: tuzakliElo(opts.oyuncuElolari?.w), b: tuzakliElo(opts.oyuncuElolari?.b) };
 
     const countsW = _emptyCounts();
     const countsB = _emptyCounts();
@@ -57908,8 +58033,18 @@ const GameReviewer = (function createGameReviewer() {
         isConsistentBest: isEngineBest
       });
 
-      const clsKey = evalInfo.clsKey;
-      const meta = evalInfo.meta;
+      const temelSinif = evalInfo.clsKey;
+      let tuzak;
+      if (tuzakliAdayi(temelSinif, fenBefore, fenAfter, playedRec.san)) {
+        tuzak = await Motorlar.tuzakli({
+          once: engBeforeClone, hamle: playedRec.move, sonra: engine,
+          oncekiHamle: engBeforeClone.history.at(-1)?.move || null, enIyiUci: bestUci,
+          hamleYapanElo: elolar[color], rakipElo: elolar[engine.turn], kanal, jeton
+        });
+        if (tuzak.neden === 'iptal') return { iptal: true };
+      }
+      const clsKey = tuzak?.tuzakli ? 'tricky' : temelSinif;
+      const meta = MOVE_CLASSIFICATIONS[clsKey];
 
       if (color === 'w') {
         countsW[clsKey]++;
@@ -57930,11 +58065,11 @@ const GameReviewer = (function createGameReviewer() {
       }
 
       const isRetryable =
-        (clsKey === 'blunder' || clsKey === 'mistake' || clsKey === 'inaccuracy') &&
+        (temelSinif === 'blunder' || temelSinif === 'mistake' || temelSinif === 'inaccuracy') &&
         Boolean(bestSan) &&
         _cleanSan(bestSan) !== _cleanSan(playedRec.san);
 
-      const aciklama = await Motorlar.koc({
+      const aciklama = tuzak?.tuzakli ? { aciklama: tuzakliKocMetni(tuzak, temelSinif) } : await Motorlar.koc({
         konum: Motorlar.konum(engBeforeClone), hamle: playedUci, oyuncuElo: opts.oyuncuElo,
         kanal, jeton, sureMs: 100, derinlik: 8, dugum: 12000
       });
@@ -57966,12 +58101,13 @@ const GameReviewer = (function createGameReviewer() {
         coachSpeaker: DODO_COACH_SPEAKER,
         coachText: aciklama.aciklama,
         coachTip: aciklama.dahaIyi?.neden || '',
-        isRetryable
+        isRetryable,
+        ...(tuzak?.tuzakli && { temelSinif, turler: tuzak.turler, dogruYanit: tuzak.dogruYanit })
       };
 
       moves.push(reviewItem);
 
-      if (clsKey === 'blunder' || clsKey === 'mistake' || clsKey === 'brilliant' || clsKey === 'great') {
+      if (clsKey === 'blunder' || clsKey === 'mistake' || clsKey === 'brilliant' || clsKey === 'great' || clsKey === 'tricky') {
         keyMoments.push(reviewItem);
       }
 
@@ -58399,7 +58535,7 @@ const Motorlar = (() => {
       if (!gecerli(kanal, jeton)) return Promise.resolve(iptalSonucu);
       return new Promise((coz, red) => {
         kuyruk.push({ kanal, jeton, yontem, arg, coz, red });
-        if (kanal === 'eslesme' && calisan && ['analiz', 'bot', 'bot_savas'].includes(calisan.kanal) &&
+        if (kanal === 'eslesme' && calisan && ['analiz', 'bot', 'bot_savas', 'tuzakli', 'inceleme'].includes(calisan.kanal) &&
             calisan.motor && !calisan.kesildi && calisan.arg.sureMs >= 300) {
           calisan.ertelendi = true;
           kes(calisan);
@@ -58478,7 +58614,7 @@ const Motorlar = (() => {
       const hamle = hamleler.get(aday.hamle);
       if (!hamle) throw new Error('Zoktan geçersiz bir hamle döndürdü.');
       const san = tahta.moveToSAN(hamle, yasal);
-      return { ...beyazPuani(aday.cp, tahta.turn), uci: aday.hamle, san, pvSan: [san, ...devamSan(tahta, hamle, aday.devam)], from: hamle.from, to: hamle.to };
+      return { ...beyazPuani(aday.cp, tahta.turn), hamCp: aday.cp, uci: aday.hamle, san, pvSan: [san, ...devamSan(tahta, hamle, aday.devam)], from: hamle.from, to: hamle.to };
     });
     if (!lines.length) throw new Error('Zoktan aday hamle döndüremedi.');
     return { cp: lines[0].cp, mate: lines[0].mate, lines, depth: adaylar[0].derinlik, source: 'zoktan' };
@@ -58496,12 +58632,78 @@ const Motorlar = (() => {
     return { ...sonuc, ...beyazPuani(sonuc.cp, renk) };
   }
 
-  async function koc({ kanal = 'dodo_koc', jeton = iptal(kanal), ...istek }) {
-    if (!gecerli(kanal, jeton)) return iptalSonucu;
+  function kocKur() {
     if (!kocHazir) {
       Koc.kur({ ChessEngine, kitap: BOOK_POSITION_MAP, cpOlcegi: PUAN_OLCEGI });
       kocHazir = true;
     }
+  }
+
+  async function tuzakli({ once, hamle, sonra, oncekiHamle, enIyiUci, hamleYapanElo, rakipElo,
+                            kanal = 'tuzakli', jeton = iptal(kanal) }) {
+    const ret = (neden, turler = []) => ({ tuzakli: false, turler, dogruYanit: null, neden });
+    if (!gecerli(kanal, jeton)) return ret('iptal');
+    try {
+      if (sonra.getGameStatus().over) return ret('oyunBitti');
+      const yasalYanitlar = sonra.generateLegalMoves().map(ChessEngine.moveToUCI);
+      if (yasalYanitlar.length < 2) return ret('yanitAz');
+
+      const hamleler = once.generateLegalMoves();
+      const enIyi = hamleler.find(m => ChessEngine.moveToUCI(m) === enIyiUci);
+      if (!enIyi) return ret('enIyiYok');
+      const enIyiSonra = once.clone();
+      enIyiSonra.applyRaw(enIyi);
+
+      const model = await Motorlar.insanModeli();
+      if (!gecerli(kanal, jeton)) return ret('iptal');
+      const olasiliklar = girdi => model.olasiliklarAsenkron?.(girdi) ?? model.olasiliklar(girdi);
+      const oynananUci = ChessEngine.moveToUCI(hamle);
+      const oyuncuOlasiliklari = await olasiliklar({
+        fen: once.toFEN(), yasalHamleler: hamleler.map(ChessEngine.moveToUCI), elo: hamleYapanElo,
+        sonHamle: ChessEngine.moveToUCI(oncekiHamle) || null
+      });
+      if (!gecerli(kanal, jeton)) return ret('iptal');
+
+      kocKur();
+      const Tuzakli = globalThis.Tuzakli;
+      const girdi = {
+        once, hamle, sonra, oncekiHamle, enIyi, enIyiSonra,
+        oynanma: oyuncuOlasiliklari.find(m => m.hamle === oynananUci)?.p
+      };
+      const ucuz = Tuzakli.degerlendir(girdi);
+      if (ucuz.neden !== 'zorlukGerekli') return { ...ucuz, dogruYanit: null };
+
+      const fen = sonra.toFEN();
+      const sonuc = await Motorlar.analiz({
+        eng: sonra, konum: 'fen ' + fen, adet: yasalYanitlar.length, sureMs: 700, derinlik: 12, kanal, jeton
+      });
+      if (sonuc.iptal || !gecerli(kanal, jeton)) return ret('iptal');
+      const puanlar = new Map(sonuc.lines.map(line => [line.uci, line]));
+      if (yasalYanitlar.some(uci => !Number.isFinite(puanlar.get(uci)?.hamCp))) return ret('hata');
+
+      const rakipOlasiliklari = await olasiliklar({
+        fen, yasalHamleler: yasalYanitlar, elo: rakipElo, sonHamle: oynananUci
+      });
+      if (!gecerli(kanal, jeton)) return ret('iptal');
+      const olasilik = new Map(rakipOlasiliklari.map(y => [y.hamle, y.p]));
+      const yanitlar = yasalYanitlar.map(uci => {
+        // Ham Zoktan puanı hamle sırasındaki rakibin gözündendir.
+        const { san, hamCp } = puanlar.get(uci);
+        const cp = Math.abs(hamCp) >= 29000 ? Math.sign(hamCp) * 10000 * PUAN_OLCEGI : hamCp;
+        return { uci, san, hamCp, kazanma: 100 / (1 + Math.exp(-0.00368208 * cp / PUAN_OLCEGI)),
+          oynanma: olasilik.get(uci) || 0 };
+      });
+      const karar = Tuzakli.degerlendir({ ...girdi, zorluk: Tuzakli.zorluk(yanitlar) });
+      const { uci, san } = yanitlar.reduce((en, y) => y.hamCp > en.hamCp ? y : en);
+      return { ...karar, dogruYanit: karar.tuzakli ? { uci, san } : null };
+    } catch (_) {
+      return ret(gecerli(kanal, jeton) ? 'hata' : 'iptal');
+    }
+  }
+
+  async function koc({ kanal = 'dodo_koc', jeton = iptal(kanal), ...istek }) {
+    if (!gecerli(kanal, jeton)) return iptalSonucu;
+    kocKur();
     const sonuc = await Koc.acikla({ ...istek, motor: istekMotoru(kanal, jeton) });
     return gecerli(kanal, jeton) ? sonuc : iptalSonucu;
   }
@@ -58568,7 +58770,7 @@ const Motorlar = (() => {
     return Zekduo.birlestir(a, b);
   }
 
-  return { zoktan, insanModeli, sekhum, konum, analiz, tekAra, koc, dodoHamlesi, beyazPuani, botHamlesi, birlestir,
+  return { zoktan, insanModeli, sekhum, konum, analiz, tekAra, tuzakli, koc, dodoHamlesi, beyazPuani, botHamlesi, birlestir,
     jeton: iptal, gecerli, iptal, durum: () => ({ ...durumlar }) };
 })();
 </script>
@@ -59148,12 +59350,14 @@ function openCodeDialog(title, kod) {
 }
 
 function formatClassSymbol(sym, cls) {
+  if (cls === 'tricky') return MOVE_CLASSIFICATIONS.tricky.symbol;
   if (cls === 'book' || sym === '\uD83D\uDCD6' || sym === 'K') return '📖';
   return sym || '★';
 }
 
 function renderClassBadgeHtml(sym, cls) {
   const c = String(cls || '').toLowerCase();
+  if (c === 'tricky') return MOVE_CLASSIFICATIONS.tricky.symbol;
   if (c === 'book' || sym === '\uD83D\uDCD6' || sym === 'K' || sym === '📖') {
     return '<svg class="cls-badge-svg" viewBox="0 0 24 24" aria-label="Kitap"><path fill="currentColor" d="M3 5.5C3 4.67 3.67 4 4.5 4H9c1.66 0 3 1.05 3 2.5C12 5.05 13.34 4 15 4h4.5c.83 0 1.5.67 1.5 1.5V18c0 .83-.67 1.5-1.5 1.5H15c-1.2 0-2.25.55-3 1.35-.75-.8-1.8-1.35-3-1.35H4.5C3.67 19.5 3 18.83 3 18V5.5zm8 1.4C10.5 6.3 9.8 6 9 6H5v11.5h4c.85 0 1.55.22 2 .62V6.9zm2 11.22c.45-.4 1.15-.62 2-.62h4V6h-4c-.8 0-1.5.3-2 .9v11.22z"/></svg>';
   }
@@ -60470,10 +60674,13 @@ function handlePracticeMove(move) {
 // ============================================================================
 // TAB 2: ANALYSIS, ONLINE/OFFLINE EVAL & CHESS.COM GAME REVIEW / COACH
 // ============================================================================
+const canliAnalizHamleleri = new WeakSet();
+
 function stopLiveAnalysis(sert = false) {
   clearTimeout(app.analysisTimer);
   app.analysisTimer = null;
   Motorlar.iptal('analiz', sert);
+  Motorlar.iptal('tuzakli', sert);
   app.engineBestArrow = null;
   app.engineMultiArrows = [];
   app.lastMultiPV = [];
@@ -60560,6 +60767,7 @@ function renderPvResult(eng, res) {
           }
           const rec = app.engine.makeSAN(ln.san);
           if (rec) {
+            canliAnalizHamleleri.add(rec);
             app.viewPly = app.engine.history.length;
             app.reviewData = null;
             playMoveSound(rec);
@@ -60620,7 +60828,7 @@ async function runLiveAnalysisEval() {
       const once = eng.clone();
       once.undo();
       const onceki = await Motorlar.tekAra({ eng: once, kanal: 'analiz', jeton, sureMs: 140, derinlik: 8 });
-      if (gecerli() && !onceki.iptal) syncLiveMoveEvalFromEngine(res, onceki);
+      if (gecerli() && !onceki.iptal) syncLiveMoveEvalFromEngine(res, onceki, once, eng);
     }
     if (gecerli() && app.analysisEngine === 'zohum' && !eng.getGameStatus().over) {
       await zohumAnalizOnerisi(eng, jeton);
@@ -60663,6 +60871,7 @@ function renderBookMoves(eng) {
         }
         const rec = app.engine.makeSAN(n.san);
         if (rec) {
+          canliAnalizHamleleri.add(rec);
           app.viewPly = app.engine.history.length;
           app.reviewData = null;
           playMoveSound(rec);
@@ -60864,14 +61073,43 @@ function evaluateAnalysisPlyNow(plyIdx) {
   return res;
 }
 
-function syncLiveMoveEvalFromEngine(res, onceki) {
+function syncLiveMoveEvalFromEngine(res, onceki, once, sonra) {
   if (!res || app.mode !== 'analysis' || app.reviewActive || app.retryActive) return;
   if (!app.engine || !app.engine.history || app.viewPly <= 0 || app.viewPly > app.engine.history.length) return;
   const plyIdx = app.viewPly - 1;
   const updated = classifyLiveMoveResult(plyIdx, onceki.cp, onceki.mate, res.cp, res.mate, true);
   updated.kayit = app.engine.history[plyIdx];
   app.analysisMoveEvals[plyIdx] = updated;
+  renderLiveMoveEval(plyIdx, updated);
 
+  if (canliAnalizHamleleri.has(updated.kayit) &&
+      tuzakliAdayi(updated.classification, once.toFEN(), sonra.toFEN(), updated.san)) {
+    void canliTuzakliHamle(plyIdx, updated, once, sonra, onceki.hamle);
+  }
+}
+
+async function canliTuzakliHamle(plyIdx, updated, once, sonra, enIyiUci) {
+  const tahta = app.engine;
+  const jeton = Motorlar.jeton('tuzakli');
+  const elo = tuzakliElo();
+  const tuzak = await Motorlar.tuzakli({
+    once, hamle: updated.kayit.move, sonra, oncekiHamle: once.history.at(-1)?.move || null,
+    enIyiUci, hamleYapanElo: elo, rakipElo: elo, kanal: 'tuzakli', jeton
+  });
+  if (!tuzak.tuzakli || !Motorlar.gecerli('tuzakli', jeton) || app.mode !== 'analysis' ||
+      app.reviewActive || app.reviewRunning || app.retryActive || app.engine !== tahta ||
+      app.viewPly !== plyIdx + 1 || tahta.history[plyIdx] !== updated.kayit ||
+      app.analysisMoveEvals[plyIdx] !== updated) return;
+
+  const meta = MOVE_CLASSIFICATIONS.tricky;
+  Object.assign(updated, {
+    temelSinif: updated.classification, classification: meta.key, symbol: meta.symbol,
+    label: meta.labelTr, cssClass: 'cls-tricky', turler: tuzak.turler, dogruYanit: tuzak.dogruYanit
+  });
+  renderLiveMoveEval(plyIdx, updated);
+}
+
+function renderLiveMoveEval(plyIdx, updated) {
   // V25 Zero-Freeze: Update active move chip, banner, graph, and board badge IN-PLACE (zero full DOM rebuild!)
   const strip = document.getElementById('analysis-moves-strip');
   if (strip) {
@@ -61044,7 +61282,7 @@ function renderAnalysisPanel() {
         symEl.className = 'mc-sym ' + (liveInfo.cssClass || '');
         symEl.innerHTML = renderClassBadgeHtml(liveInfo.symbol, liveInfo.classification);
       }
-      if (txtEl) txtEl.textContent = `${moveNum}${dots} ${liveInfo.san} — ${liveInfo.label || 'Değerlendirildi'}`;
+      if (txtEl) txtEl.textContent = `${moveNum}${dots} ${liveInfo.san} — ${liveInfo.label || liveInfo.labelTr || 'Değerlendirildi'}`;
       if (evEl) evEl.textContent = liveInfo.evalText || formatEvalShort(liveInfo.evalCp ?? liveInfo.evalAfterCp, liveInfo.mate ?? liveInfo.evalAfterMate);
       if (!app.reviewActive && liveInfo.toSq) {
         app.boardMoveBadge = { sq: liveInfo.toSq, symbol: liveInfo.symbol, cssClass: liveInfo.cssClass || 'cls-good', classification: liveInfo.classification };
@@ -61062,6 +61300,7 @@ function renderAnalysisPanel() {
 }
 
 let reviewRun = null;
+const incelemeElolari = new WeakMap();
 
 function stopGameReview() {
   if (!reviewRun) return;
@@ -61107,6 +61346,7 @@ async function runFullGameReview() {
     const result = await GameReviewer.reviewGame(eng, {
       jeton: calisma.jeton,
       oyuncuElo: app.dodoTeachElo,
+      oyuncuElolari: incelemeElolari.get(app.engine),
       onProgress: ({ current, total }) => {
         if (reviewRun === calisma) statusBar.textContent = 'İnceleniyor: ' + current + ' / ' + total + ' hamle…';
       }
@@ -61132,16 +61372,7 @@ async function runFullGameReview() {
     setRing('acc-black-val', 'acc-black-ring', result.blackAccuracy);
 
     const countsBox = document.getElementById('review-class-counts');
-    const items = [
-      ['brilliant', '!!', 'Mükemmel', 'mb-brilliant'],
-      ['great', '!', 'Harika', 'mb-great'],
-      ['best', '★', 'En İyi', 'mb-best'],
-      ['good', '✓', 'İyi', 'mb-good'],
-      ['book', 'K', 'Kitap', 'mb-book'],
-      ['inaccuracy', '?!', 'Şüpheli', 'mb-inaccuracy'],
-      ['mistake', '?', 'Hata', 'mb-mistake'],
-      ['blunder', '??', 'Büyük Hata', 'mb-blunder']
-    ];
+    const items = Object.values(MOVE_CLASSIFICATIONS);
     const theadHtml = `
       <div class="review-cls-thead">
         <span>Beyaz</span>
@@ -61149,7 +61380,7 @@ async function runFullGameReview() {
         <span>Siyah</span>
       </div>
     `;
-    countsBox.innerHTML = theadHtml + items.map(([k, sym, label, cls]) => {
+    countsBox.innerHTML = theadHtml + items.map(({ key: k, symbol: sym, labelTr: label, cssClass: cls }) => {
       const cw = (result.countsW && result.countsW[k]) || 0;
       const cb = (result.countsB && result.countsB[k]) || 0;
       return `
@@ -62065,6 +62296,7 @@ function startDodoTeachingMatch(preloadMoves = null, openingLabel = null) {
   app.engine = new ChessEngine();
   app.engineBestArrow = null;
   app.engineMultiArrows = [];
+  incelemeElolari.set(app.engine, { [app.aiPlayerColor === 'w' ? 'b' : 'w']: bot.elo });
   if (Array.isArray(preloadMoves) && preloadMoves.length) {
     for (const m of preloadMoves) {
       const san = typeof m === 'string' ? m : m.san;
@@ -62106,12 +62338,14 @@ async function evaluateDodoTeachingMove(eng, konum, hamle, toSq) {
   try {
     const res = await Motorlar.koc({ konum, hamle, oyuncuElo: app.dodoTeachElo, jeton });
     if (res.iptal || !gecerli()) return;
-    const cls = {
-      kitap: 'book', cok_iyi: 'great', iyi: 'good', yanlislik: 'inaccuracy', hata: 'mistake', vahim: 'blunder'
-    }[res.sinif] || 'good';
-    const meta = MOVE_CLASSIFICATIONS[cls];
+    const eslesenSinif = {
+      kitap: 'book', cok_iyi: 'great', tuzakli: 'tricky', tricky: 'tricky', iyi: 'good',
+      yanlislik: 'inaccuracy', hata: 'mistake', vahim: 'blunder'
+    }[res.sinif];
+    const meta = MOVE_CLASSIFICATIONS[eslesenSinif] || MOVE_CLASSIFICATIONS.good;
+    const cls = meta.key;
     app.dodoLastEval = {
-      cls, symbol: meta.symbol, cssClass: meta.cssClass, labelTr: res.baslik,
+      cls, symbol: meta.symbol, cssClass: meta.cssClass, labelTr: cls === 'tricky' ? meta.labelTr : res.baslik,
       coachComment: res.aciklama, bestSan: res.dahaIyi?.san, tip: res.dahaIyi?.neden, oklar: res.oklar
     };
     app.boardMoveBadge = { sq: sqToAlg(toSq), symbol: meta.symbol, cssClass: meta.cssClass, classification: cls };
@@ -62194,6 +62428,7 @@ function startAiMatch() {
     app.aiPlayerColor = app.aiColorPref;
   }
   app.engine = new ChessEngine();
+  incelemeElolari.set(app.engine, { [app.aiPlayerColor === 'w' ? 'b' : 'w']: app.selectedBot.elo });
   app.flipped = app.aiPlayerColor === 'b';
   app.aiGameActive = true;
   app.aiGameOver = false;
@@ -63222,6 +63457,7 @@ function commitUserMove(move) {
     }
     const rec = app.engine.makeMove(move);
     if (rec) {
+      canliAnalizHamleleri.add(rec);
       app.viewPly = app.engine.history.length;
       app.reviewData = null;
       playMoveSound(rec);
@@ -63778,6 +64014,10 @@ function wireEvents() {
     app.engine = fresh;
     app.viewPly = fresh.history.length;
     app.reviewData = null;
+    incelemeElolari.set(fresh, {
+      w: Number(txt.match(/^\s*\[WhiteElo\s+"(\d+)"\s*\]/im)?.[1]),
+      b: Number(txt.match(/^\s*\[BlackElo\s+"(\d+)"\s*\]/im)?.[1])
+    });
     document.getElementById('pgn-modal').classList.add('hidden');
     renderAnalysisPanel();
     renderBoard();
