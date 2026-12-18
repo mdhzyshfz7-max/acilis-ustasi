@@ -103,6 +103,7 @@
   let kayit = null;
   let denetci = isci?.controller || null;
   let gosterilenBekleyen = null;
+  let bekleyenYenilikler = null;
   let ilerlemeOgeleri = null;
   let yenilemeIstendi = false;
   let sonDenetimZamani = Date.now();
@@ -190,6 +191,9 @@
     } else if (asama === 'guncelleme-hazir') {
       cipNokta.textContent = '●';
       cipYazi.textContent = 'Yeni sürüm hazır — dokun';
+    } else if (asama === 'hata') {
+      cipNokta.textContent = '●';
+      cipYazi.textContent = 'Hazırlık tamamlanamadı — dokun';
     } else {
       cipNokta.textContent = '●';
       cipYazi.textContent = 'Çevrimdışı kullanım yok';
@@ -328,6 +332,29 @@
     govde.append(dugmeler);
   }
 
+  function yeniliklerBolumuEkle() {
+    const mevcut = govde.querySelector('.web-yenilikler-kutusu');
+    const liste = Array.isArray(bekleyenYenilikler) ? bekleyenYenilikler : [];
+    if (!liste.length) {
+      mevcut?.remove();
+      return;
+    }
+    const yenilikKutusu = oge('div', 'web-yenilikler-kutusu');
+    yenilikKutusu.append(oge('h3', 'web-alt-baslik', 'Bu sürümde neler var'));
+    const ul = oge('ul', 'web-yenilikler');
+    for (const satir of liste) {
+      ul.append(oge('li', '', satir));
+    }
+    yenilikKutusu.append(ul);
+    if (mevcut) {
+      mevcut.replaceWith(yenilikKutusu);
+    } else {
+      const dugmeler = govde.querySelector('.web-dugmeler');
+      if (dugmeler) govde.insertBefore(yenilikKutusu, dugmeler);
+      else govde.append(yenilikKutusu);
+    }
+  }
+
   function guncellemeHazirGorunumuKur() {
     ilerlemeOgeleri = null;
     rozet.className = 'web-kart-rozet web-rozet-hazir';
@@ -341,16 +368,7 @@
       'Yeni sürüm indirildi ve internetsiz kullanıma hazır. Geçmek için uygulamanın bir kez yenilenmesi gerekiyor; ilerlemen ve hesabın korunur.'
     ));
 
-    if (YENILIKLER.length > 0) {
-      const yenilikKutusu = oge('div', 'web-yenilikler-kutusu');
-      yenilikKutusu.append(oge('h3', 'web-alt-baslik', 'Bu sürümde neler var'));
-      const liste = oge('ul', 'web-yenilikler');
-      for (const satir of YENILIKLER) {
-        liste.append(oge('li', '', satir));
-      }
-      yenilikKutusu.append(liste);
-      govde.append(yenilikKutusu);
-    }
+    yeniliklerBolumuEkle();
 
     const dugmeler = oge('div', 'web-dugmeler web-dugmeler-cift');
     const yenileDugme = oge('button', 'web-dugme web-dugme-birincil web-dugme-buyuk', 'Şimdi yenile');
@@ -478,6 +496,8 @@
     if (aktifGorunum === hedef) {
       if (hedef === 'kuruluyor' || hedef === 'guncelleme-iniyor') {
         ilerlemeOgeleriniGuncelle();
+      } else if (hedef === 'guncelleme-hazir') {
+        yeniliklerBolumuEkle();
       }
       return;
     }
@@ -565,7 +585,14 @@
     if (!kayit?.waiting || (!denetci && !durum.hazir)) return;
     const yeniBekleyen = kayit.waiting !== gosterilenBekleyen;
     gosterilenBekleyen = kayit.waiting;
-    if (yeniBekleyen) kullaniciKapatti = false;
+    if (yeniBekleyen) {
+      kullaniciKapatti = false;
+      bekleyenYenilikler = null;
+      if (acik && aktifGorunum === 'guncelleme-hazir') yeniliklerBolumuEkle();
+    }
+    if (yeniBekleyen || !bekleyenYenilikler) {
+      kayit.waiting.postMessage({ tur: 'yenilikler' });
+    }
     asamaAyarla('guncelleme-hazir', 'Yeni sürüm hazır — yenilemen gerekiyor.');
     if (!kullaniciKapatti) kartAc(true);
   }
@@ -625,6 +652,13 @@
         return;
       }
       asamaAyarla('hata', 'Çevrimdışı hazırlık tamamlanamadı.');
+    }
+
+    if (data?.tur === 'yenilikler' && kayit?.waiting && source === kayit.waiting) {
+      bekleyenYenilikler = Array.isArray(data.liste)
+        ? data.liste.filter(satir => typeof satir === 'string' && satir.trim())
+        : [];
+      if (acik && aktifGorunum === 'guncelleme-hazir') yeniliklerBolumuEkle();
     }
 
     if (data?.tur === 'hazir' && (source === isci.controller || source === kayit?.active)) {
