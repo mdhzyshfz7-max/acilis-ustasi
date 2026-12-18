@@ -11740,14 +11740,14 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
   <div id="toast-box" class="toast-box hidden"></div>
 
   <!-- Açılış gözcüsü: yüklenirken durumu, açılamazsa nedenini yazar. En eski tarayıcıda da çalışsın diye ES5. -->
-  <div id="acilis-durumu" role="status" style="position:fixed;left:8px;right:8px;bottom:80px;z-index:100000;padding:12px;border-radius:10px;background:#fff;color:#111;font:15px/1.5 sans-serif;word-break:break-word;text-align:center">Uygulama yükleniyor… (sürüm 18.12 23:20)</div>
+  <div id="acilis-durumu" role="status" style="position:fixed;left:8px;right:8px;bottom:80px;z-index:100000;padding:12px;border-radius:10px;background:#fff;color:#111;font:15px/1.5 sans-serif;word-break:break-word;text-align:center">Uygulama yükleniyor… (sürüm 19.12 00:06)</div>
   <script>
     window.__acilis = { tamam: false, hatalar: [], bitti: null };
     (function () {
       var a = window.__acilis, kutu = document.getElementById('acilis-durumu'), bas = null, tiklama = 0, bos = 0;
       function goster(baslik) {
         kutu.style.display = 'block';
-        kutu.textContent = baslik + ' Bu yazının ekran görüntüsünü gönder. SÜRÜM: 18.12 23:20 || HATA: ' +
+        kutu.textContent = baslik + ' Bu yazının ekran görüntüsünü gönder. SÜRÜM: 19.12 00:06 || HATA: ' +
           (a.hatalar.length ? a.hatalar.slice(0, 4).join(' || ') : 'bildirilen hata yok') +
           ' || TARAYICI: ' + navigator.userAgent;
       }

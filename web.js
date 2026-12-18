@@ -104,6 +104,10 @@
   let denetci = isci?.controller || null;
   let gosterilenBekleyen = null;
   let ilerlemeOgeleri = null;
+  let yenilemeIstendi = false;
+  let sonDenetimZamani = Date.now();
+  const DENETIM_ARALIGI_MS = 60 * 1000;
+  const PERIYODIK_DENETIM_MS = 30 * 60 * 1000;
 
   function oge(etiket, sinif, metin) {
     const el = document.createElement(etiket);
@@ -358,7 +362,11 @@
     sonraDugme.type = 'button';
 
     yenileDugme.addEventListener('click', () => {
-      if (!kayit?.waiting) return;
+      if (!kayit?.waiting) {
+        location.reload();
+        return;
+      }
+      yenilemeIstendi = true;
       yenileDugme.disabled = true;
       sonraDugme.disabled = true;
       yenileDugme.textContent = 'Yenileniyor…';
@@ -563,7 +571,7 @@
   }
 
   isci.addEventListener('controllerchange', () => {
-    if (denetci && isci.controller) {
+    if (yenilemeIstendi || (denetci && isci.controller)) {
       location.reload();
       return;
     }
@@ -612,7 +620,8 @@
     if (data?.tur === 'hata') {
       if (durum.hazir || denetci) {
         // Güncelleme yarıda kesilirse eski sürüm çalışmaya devam eder.
-        asamaAyarla('hazir');
+        if (kayit?.waiting) bekleyeniGoster();
+        else asamaAyarla('hazir');
         return;
       }
       asamaAyarla('hata', 'Çevrimdışı hazırlık tamamlanamadı.');
@@ -651,11 +660,13 @@
   navigator.storage?.persist?.().catch(() => {});
   isci.register('sw.js', { updateViaCache: 'none' }).then(sonuc => {
     kayit = sonuc;
-    if (!denetci && !kayit.installing && !kayit.waiting && kayit.active) {
-      // Önbellek atlamalı yenileme gibi durumlarda etkin işçi zaten hazırdır.
-      ilkKurulum = false;
-      kayit.active.postMessage({ tur: 'durum' });
-      if (acik && durum.asama === 'kuruluyor' && !kullaniciKapatti) kartKapat(false);
+    if (kayit.active) {
+      if (!denetci && !kayit.installing && !kayit.waiting) {
+        // Önbellek atlamalı yenileme gibi durumlarda etkin işçi zaten hazırdır.
+        ilkKurulum = false;
+        if (acik && durum.asama === 'kuruluyor' && !kullaniciKapatti) kartKapat(false);
+      }
+      if (kayit.active !== denetci) kayit.active.postMessage({ tur: 'durum' });
     }
     bekleyeniGoster();
     function kurulumuIzle() {
@@ -682,4 +693,20 @@
       asamaAyarla('hata', 'Çevrimdışı hazırlık tamamlanamadı.');
     }
   });
+
+  function guncellemeDenetle() {
+    if (!kayit || !navigator.onLine) return;
+    const simdi = Date.now();
+    if (simdi - sonDenetimZamani < DENETIM_ARALIGI_MS) return;
+    sonDenetimZamani = simdi;
+    kayit.update().catch(() => {});
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') guncellemeDenetle();
+  });
+  window.addEventListener('pageshow', olay => {
+    if (olay.persisted) guncellemeDenetle();
+  });
+  setInterval(guncellemeDenetle, PERIYODIK_DENETIM_MS);
 })();
