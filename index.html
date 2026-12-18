@@ -11284,14 +11284,14 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
   <div id="toast-box" class="toast-box hidden"></div>
 
   <!-- Açılış gözcüsü: yüklenirken durumu, açılamazsa nedenini yazar. En eski tarayıcıda da çalışsın diye ES5. -->
-  <div id="acilis-durumu" role="status" style="position:fixed;left:8px;right:8px;bottom:80px;z-index:100000;padding:12px;border-radius:10px;background:#fff;color:#111;font:15px/1.5 sans-serif;word-break:break-word;text-align:center">Uygulama yükleniyor… (sürüm 18.12 08:03)</div>
+  <div id="acilis-durumu" role="status" style="position:fixed;left:8px;right:8px;bottom:80px;z-index:100000;padding:12px;border-radius:10px;background:#fff;color:#111;font:15px/1.5 sans-serif;word-break:break-word;text-align:center">Uygulama yükleniyor… (sürüm 18.12 20:33)</div>
   <script>
     window.__acilis = { tamam: false, hatalar: [], bitti: null };
     (function () {
       var a = window.__acilis, kutu = document.getElementById('acilis-durumu'), bas = null, tiklama = 0, bos = 0;
       function goster(baslik) {
         kutu.style.display = 'block';
-        kutu.textContent = baslik + ' Bu yazının ekran görüntüsünü gönder. SÜRÜM: 18.12 08:03 || HATA: ' +
+        kutu.textContent = baslik + ' Bu yazının ekran görüntüsünü gönder. SÜRÜM: 18.12 20:33 || HATA: ' +
           (a.hatalar.length ? a.hatalar.slice(0, 4).join(' || ') : 'bildirilen hata yok') +
           ' || TARAYICI: ' + navigator.userAgent;
       }
@@ -99719,8 +99719,20 @@ const OPENINGS_DB = [
     // Tek hat aramasının bulduğunu görme olasılığı; 1900 üstü gücün ana ayarı (maçla ayarlanacak).
     arama: [[1800, 0.3], [2200, 0.7], [2600, 0.97], [2700, 1]],
   };
-  // Yazan Elo -> iç seviye. Şimdilik bire bir; maçla ölçülen sapma yalnız bu tabloda düzeltilir.
-  const OLCEK = [[400, 400], [3000, 3000]];
+  // Katalog hedefi -> Zekten iç seviyesi. Ara değerler doğrusal hesaplanır.
+  const OLCEK = [
+    [400, 400], [550, 610], [850, 880], [1000, 990], [1200, 1060],
+    [1350, 1095], [1450, 1155], [1650, 1175], [1750, 1210], [1850, 1245],
+    [1950, 1290], [2000, 1308], [2050, 1312], [2150, 1345], [2220, 1455],
+    [2300, 1680], [2400, 1875], [2500, 1915], [3000, 3000],
+  ];
+  // İki ölçümde aynı yönde sapan profiller için iç Elo farkı.
+  const KATALOG_FARKLARI = new Map([
+    ['rr_cirak_2', 85], ['rr_kulup_2', -80], ['bot_emre', 75], ['rr_kulup_boss', -30],
+    ['special_mustify', 35], ['bot_selin', 170], ['bot_burak', -22], ['special_pulsarium', -22],
+    ['rr_fm_2', -45], ['bot_valkur', -30], ['rr_im_2', -25], ['bot_atlas', -45],
+    ['bot_efsane', -75],
+  ]);
   // Kişilik payı, fayda() dönüşümünden sonraki puan birimindedir.
   const TOLERANS = [[400, 100], [1000, 115], [1500, 120], [2000, 95], [2400, 70], [3000, 18]];
   // Belirgin kişilik gürültünün bir kısmının yerini alır: sapma rastgele değil, tarza göre olur, güç aynı kalır.
@@ -100178,7 +100190,7 @@ const OPENINGS_DB = [
 
   const simdi = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-  async function hamleButceli({motor, konum, profil, kalanMs, artisMs, rastgele}, butceMs) {
+  async function hamleButceli({motor, konum, profil, kalanMs, artisMs, rastgele, katalogKimligi}, butceMs) {
     const bas = simdi(), r = rastgele || Math.random, p = profilDenetle(profil);
     const {tahta, son} = konumKur(konum);
     const yasal = tahta.generateLegalMoves();
@@ -100187,7 +100199,10 @@ const OPENINGS_DB = [
       return {hamle: null, cp: mat ? -30000 : 0, dusunmeMs: 0, neden: mat ? 'Mat.' : 'Pat.'};
     }
     const butce = butceMs ?? sureButcesi(kalanMs, artisMs);
-    p.elo = egri(OLCEK, p.elo);
+    if (katalogKimligi) {
+      const fark = KATALOG_FARKLARI.get(katalogKimligi) ?? 0;
+      p.elo = sinirla(egri(OLCEK, p.elo) + fark, 400, 3000);
+    }
     const katmanlar = [];
     const yasallar = new Set(yasal.map(m => tahtaSinifi().moveToUCI(m)));
     const iptal = {iptal: true, hamle: null, cp: 0, dusunmeMs: 0, neden: 'Durduruldu.'};
@@ -106720,11 +106735,15 @@ const Motorlar = (() => {
     }
   }
 
+  // Klasik botların hedef Elo'su -> Zohum'un insan modeli girdisi.
+  const ZOHUM_KLASIK_OLCEK = new Map([[400, 400], [800, 800], [1200, 1290], [1600, 1700], [2000, 2240]]);
+
   async function botHamlesi({ eng, bot, kanal = 'bot', jeton = iptal(kanal) }) {
     if (!gecerli(kanal, jeton)) return iptalSonucu;
     const metin = konum(eng);
     const motor = istekMotoru(kanal, jeton);
-    const kaynak = bot.motor || (bot.id.startsWith('classic_') ? 'zohum' : 'zekten');
+    const klasik = typeof bot.id === 'string' && bot.id.startsWith('classic_');
+    const kaynak = bot.motor || (klasik ? 'zohum' : 'zekten');
     const istek = { konum: metin, motor };
     let sonuc;
     if (kaynak === 'zoktan') {
@@ -106734,7 +106753,8 @@ const Motorlar = (() => {
     } else if (kaynak === 'zohum') {
       const model = await insanModeli();
       if (!gecerli(kanal, jeton)) return iptalSonucu;
-      sonuc = await Zohum.hamle({ ...istek, model, elo: bot.tamGuc ? null : bot.elo });
+      const elo = klasik ? (ZOHUM_KLASIK_OLCEK.get(bot.elo) ?? bot.elo) : bot.elo;
+      sonuc = await Zohum.hamle({ ...istek, model, elo: bot.tamGuc ? null : elo });
     } else if (kaynak === 'zekduo') {
       sonuc = await Zekduo.hamle({ ...istek, profil: bot.birlesim });
     } else {
@@ -106745,7 +106765,7 @@ const Motorlar = (() => {
         ? yasal.filter(hamle => hamle.piece[1] === 'P') : yasal;
       const kitap = _findPreferredBookMove(eng, bot, kitapAdaylari, yasal);
       if (kitap) return { hamle: ChessEngine.moveToUCI(kitap), kaynak: 'kitap' };
-      sonuc = await Zekten.hamle({ ...istek, profil });
+      sonuc = await Zekten.hamle({ ...istek, profil, katalogKimligi: bot.profil ? undefined : bot.id });
     }
     if (sonuc.iptal || !gecerli(kanal, jeton)) return iptalSonucu;
     return { ...sonuc, kaynak };
