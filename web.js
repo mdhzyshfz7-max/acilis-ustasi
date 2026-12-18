@@ -2,7 +2,14 @@
   'use strict';
 
   const isci = navigator.serviceWorker;
-  if (!isci) return;
+  if (!isci) {
+    // Başka bir uygulamanın içindeki tarayıcı ya da gizli sekme: çevrimdışı kullanım yok, bunu söyle.
+    const uyari = document.createElement('div');
+    uyari.id = 'web-durum-paneli';
+    uyari.innerHTML = '<p role="status">Bu tarayıcı internetsiz kullanımı desteklemiyor. Sayfayı Safari\'de (gizli sekme olmadan) açıp Paylaş → Ana Ekrana Ekle\'yi kullanın.</p>';
+    document.body.append(uyari);
+    return;
+  }
 
   const durum = { surum: '', hazir: false };
   globalThis.WebSurum = durum;
@@ -35,6 +42,8 @@
 
   function bekleyeniGoster() {
     if (!kayit.waiting) return;
+    clearTimeout(zamanlayici);
+    rozet.hidden = true;
     dugme.hidden = false;
   }
 
@@ -48,18 +57,20 @@
   });
 
   isci.addEventListener('message', ({ data, source }) => {
-    if (data?.tur === 'ilerleme' && !durum.hazir) {
+    if (data?.tur === 'ilerleme') {
       const yuzde = Math.floor(100 * data.bayt / data.toplamBayt);
       const mb = bayt => (bayt / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-      yaz(hazirlik + ' %' + yuzde + ' (' + mb(data.bayt) + '/' + mb(data.toplamBayt) + ' MB)');
+      // Çalışan sürüm hazırsa bu ilerleme yeni sürümün indirilmesidir.
+      yaz((durum.hazir ? 'Yeni sürüm indiriliyor…' : hazirlik) + ' %' + yuzde + ' (' + mb(data.bayt) + '/' + mb(data.toplamBayt) + ' MB)');
     }
     if (data?.tur === 'hata') yaz(hata);
     if (data?.tur === 'hazir' && source === isci.controller) {
       durum.surum = data.surum;
       durum.hazir = true;
-      if (!rozet.hidden && rozet.textContent.startsWith(hazirlik)) {
+      // Her açılışta kısa süre görünür: kullanıcı internetsiz kullanıma hazır olduğunu bilsin.
+      if (rozet.hidden || rozet.textContent.startsWith(hazirlik)) {
         yaz('Çevrimdışı kullanıma hazır ✓');
-        zamanlayici = setTimeout(() => { rozet.hidden = true; }, 4500);
+        zamanlayici = setTimeout(() => { rozet.hidden = true; }, 6000);
       }
     }
   });
