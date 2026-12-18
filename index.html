@@ -11284,14 +11284,14 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
   <div id="toast-box" class="toast-box hidden"></div>
 
   <!-- Açılış gözcüsü: yüklenirken durumu, açılamazsa nedenini yazar. En eski tarayıcıda da çalışsın diye ES5. -->
-  <div id="acilis-durumu" role="status" style="position:fixed;left:8px;right:8px;bottom:80px;z-index:100000;padding:12px;border-radius:10px;background:#fff;color:#111;font:15px/1.5 sans-serif;word-break:break-word;text-align:center">Uygulama yükleniyor… (sürüm 18.12 20:33)</div>
+  <div id="acilis-durumu" role="status" style="position:fixed;left:8px;right:8px;bottom:80px;z-index:100000;padding:12px;border-radius:10px;background:#fff;color:#111;font:15px/1.5 sans-serif;word-break:break-word;text-align:center">Uygulama yükleniyor… (sürüm 18.12 21:42)</div>
   <script>
     window.__acilis = { tamam: false, hatalar: [], bitti: null };
     (function () {
       var a = window.__acilis, kutu = document.getElementById('acilis-durumu'), bas = null, tiklama = 0, bos = 0;
       function goster(baslik) {
         kutu.style.display = 'block';
-        kutu.textContent = baslik + ' Bu yazının ekran görüntüsünü gönder. SÜRÜM: 18.12 20:33 || HATA: ' +
+        kutu.textContent = baslik + ' Bu yazının ekran görüntüsünü gönder. SÜRÜM: 18.12 21:42 || HATA: ' +
           (a.hatalar.length ? a.hatalar.slice(0, 4).join(' || ') : 'bildirilen hata yok') +
           ' || TARAYICI: ' + navigator.userAgent;
       }
@@ -12743,7 +12743,8 @@ class ChessEngine {
     body = body
       .replace(/\$\d+/g, ' ')
       .replace(/\b\d+\.{1,3}/g, ' ')
-      .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ')
+      .replace(/\b(1-0|0-1|1\/2-1\/2)\b/g, ' ')
+      .replace(/\*/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
 
@@ -105596,20 +105597,75 @@ function _recordToUci(rec) {
     (rec.promo ? String(rec.promo).toLowerCase() : '');
 }
 
-function _getMaterialDiff(engine, color) {
+/**
+ * Checks whether a move genuinely sacrifices a piece (>= 170cp net SEE loss, excluding pawns/kings).
+ */
+function _isGenuinePieceSacrifice(engBefore, engAfter, playedRec, color) {
+  if (!engBefore || !engAfter || !playedRec) return false;
   const vals = typeof PIECE_VAL === 'object' && PIECE_VAL
     ? PIECE_VAL
     : { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
-  let mine = 0;
-  let opp = 0;
-  for (let sq = 0; sq < 64; sq++) {
-    const p = engine.board[sq];
-    if (!p || p[1] === 'K') continue;
-    const v = vals[p[1]] || 0;
-    if (p[0] === color) mine += v;
-    else opp += v;
+  const oppColor = color === 'w' ? 'b' : 'w';
+  const movedType = playedRec.piece ? playedRec.piece[1] : null;
+  const capVal = playedRec.captured ? (vals[playedRec.captured[1]] || 0) : 0;
+  const promoBonus = playedRec.promo ? ((vals[playedRec.promo] || 900) - (vals.P || 100)) : 0;
+
+  if (typeof staticExchangeEval !== 'function') {
+    if (!movedType || movedType === 'P' || movedType === 'K') return false;
+    const movedVal = vals[movedType] || 0;
+    return capVal < movedVal - 170 &&
+      engAfter.isSquareAttacked(playedRec.to, oppColor) &&
+      !engAfter.isSquareAttacked(playedRec.to, color);
   }
-  return mine - opp;
+
+  const oppCaps = engAfter.generateLegalMoves(oppColor);
+  let onLandedSac = false;
+  let otherHangingSq = -1;
+
+  for (let i = 0; i < oppCaps.length; i++) {
+    const cap = oppCaps[i];
+    const target = engAfter.board[cap.to];
+    if (!target || target[0] !== color || target[1] === 'P' || target[1] === 'K') continue;
+    const netLoss = staticExchangeEval(engAfter, cap) - capVal - promoBonus;
+    if (netLoss < 170) continue;
+
+    if (cap.to === playedRec.to) {
+      if (movedType && movedType !== 'P' && movedType !== 'K') {
+        onLandedSac = true;
+        break;
+      }
+    } else if (otherHangingSq === -1) {
+      otherHangingSq = cap.to;
+    }
+  }
+
+  if (onLandedSac) return true;
+  if (otherHangingSq === -1) return false;
+  // Şaha karşı zorunlu yanıt, başka bir taşı kurtarmayı seçme hakkı bırakmaz: bu feda değildir.
+  if (engBefore.inCheck(color)) return false;
+
+  // Escaping a fork with one piece while leaving an already-hanging piece behind is not a sacrifice
+  if (movedType && movedType !== 'P' && movedType !== 'K' &&
+      typeof playedRec.from === 'number' && !engBefore.inCheck(color)) {
+    const oppBefore = engBefore.clone();
+    oppBefore.turn = oppColor;
+    oppBefore.ep = -1;
+    const oppBeforeCaps = oppBefore.generateLegalMoves(oppColor);
+    const wasMovedHanging = oppBeforeCaps.some(m =>
+      m.to === playedRec.from && staticExchangeEval(oppBefore, m) >= 170
+    );
+    const wasOtherHanging = oppBeforeCaps.some(m =>
+      m.to === otherHangingSq && staticExchangeEval(oppBefore, m) >= 170
+    );
+    const isLandedSafe = !oppCaps.some(m =>
+      m.to === playedRec.to && staticExchangeEval(engAfter, m) >= 170
+    );
+    if (wasMovedHanging && isLandedSafe && wasOtherHanging) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 function _getBookMap() {
@@ -105770,43 +105826,20 @@ function _classifyEvaluatedMove(params) {
     secondBestWinGap = Math.max(0, pWinBefore - pWinSecond);
   }
 
-  // Genuine tactical sacrifice & hanging-piece detection via SEE
-  const matBefore = engBefore ? _getMaterialDiff(engBefore, color) : 0;
-  const matAfter = engAfter ? _getMaterialDiff(engAfter, color) : 0;
-  const oppColor = color === 'w' ? 'b' : 'w';
-  let oppWinsOnLandedSq = false;
-  if (engAfter && playedRec && playedRec.piece && typeof playedRec.to === 'number') {
-    const vals = typeof PIECE_VAL === 'object' && PIECE_VAL
-      ? PIECE_VAL
-      : { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
-    const movedPieceVal = vals[playedRec.piece[1]] || 100;
-    const capVal = playedRec.captured ? (vals[playedRec.captured[1]] || 0) : 0;
-    const landedAttacked = engAfter.isSquareAttacked(playedRec.to, oppColor);
-    if (movedPieceVal >= 300 && landedAttacked && capVal < movedPieceVal) {
-      if (typeof staticExchangeEval === 'function') {
-        const oppCaps = engAfter.generateLegalMoves(oppColor).filter(m => m.to === playedRec.to);
-        for (let ci = 0; ci < oppCaps.length; ci++) {
-          if (staticExchangeEval(engAfter, oppCaps[ci]) >= 150) {
-            oppWinsOnLandedSq = true;
-            break;
-          }
-        }
-      } else {
-        oppWinsOnLandedSq = !engAfter.isSquareAttacked(playedRec.to, color);
-      }
-    }
-  }
-  const isSacrificeCandidate = oppWinsOnLandedSq || (engBefore && engAfter && matAfter < matBefore - 150);
-
+  // Genuine tactical sacrifice & hanging-piece detection via SEE (excluding pawns and books)
+  const isSacrificeCandidate = _isGenuinePieceSacrifice(engBefore, engAfter, playedRec, color);
   const bookLookup = _lookupBookMove(fenBefore, fenAfter, playedSan, winDrop);
 
   // Classify move into Chess.com categories
-  // Note: blunder/mistake/brilliant are evaluated before book so book never hides a blunder or overrides a brilliant sacrifice
+  // Blunder/mistake checked before book so book never hides a blunder; book checked before brilliant/great so book moves never get !! or !
   let clsKey = 'good';
   if ((walkedIntoMate && pWinBefore >= 15) || (missedMate && (playerAfterCp < 200 || winDrop > 15)) || winDrop > 20) {
     clsKey = 'blunder';
   } else if (missedMate || (walkedIntoMate && pWinBefore >= 5) || winDrop > 11) {
     clsKey = 'mistake';
+  } else if (!isCheckmateMove && bookLookup.isBook) {
+    clsKey = 'book';
+    winDrop = 0;
   } else if (
     (isBestMatch || winDrop <= 1.2) &&
     isSacrificeCandidate &&
@@ -105815,9 +105848,6 @@ function _classifyEvaluatedMove(params) {
     secondBestWinGap >= 10
   ) {
     clsKey = 'brilliant';
-  } else if (!isCheckmateMove && bookLookup.isBook) {
-    clsKey = 'book';
-    winDrop = 0;
   } else if (winDrop > 5) {
     clsKey = 'inaccuracy';
   } else if (
@@ -106144,6 +106174,8 @@ const GameReviewer = (function createGameReviewer() {
     cpToWinPercent,
     winDropToAccuracy,
     _computeSideAccuracy,
+    classifyMove: _classifyEvaluatedMove,
+    lookupBookMove: _lookupBookMove,
     reviewGame
   };
 })();
@@ -108835,7 +108867,9 @@ async function runLiveAnalysisEval() {
     if (!app.reviewActive && eng.history.length) {
       const once = eng.clone();
       once.undo();
-      const onceki = await Motorlar.tekAra({ eng: once, kanal: 'analiz', jeton, sureMs: 140, derinlik: 8 });
+      const onceki = await EvalService.evaluatePosition(once, {
+        numLines: 2, depth: 12, maxTimeMs: 220, kanal: 'analiz', jeton
+      });
       if (gecerli() && !onceki.iptal) syncLiveMoveEvalFromEngine(res, onceki, once, eng);
     }
     if (gecerli() && app.analysisEngine === 'zohum' && !eng.getGameStatus().over) {
@@ -108916,149 +108950,84 @@ function formatEvalShort(cp, mate) {
   return (pawns > 0 ? '+' : '') + pawns.toFixed(1);
 }
 
-let _LIVE_BOOK_SET = null;
-function _normBookSan(s) {
-  return String(s || '').trim().replace(/[+#!?]+$/g, '');
-}
-
-function _getLiveBookSet() {
-  if (_LIVE_BOOK_SET) return _LIVE_BOOK_SET;
-  const set = new Set();
-  const addLine = (movesArr) => {
-    if (!Array.isArray(movesArr) || !movesArr.length) return;
-    let key = '';
-    const maxLen = Math.min(movesArr.length, 16);
-    for (let i = 0; i < maxLen; i++) {
-      const tok = _normBookSan(movesArr[i]);
-      if (!tok) break;
-      key = key ? (key + ' ' + tok) : tok;
-      set.add(key);
-    }
-  };
-
-  // Bütün açılışlar, varyantlar ve ara varyantlar
-  if (typeof OPENINGS !== 'undefined' && Array.isArray(OPENINGS)) {
-    for (const op of OPENINGS) {
-      if (op.moves) addLine(op.moves);
-      if (Array.isArray(op.variations)) {
-        for (const v of op.variations) {
-          if (v.moves) addLine(v.moves);
-          if (Array.isArray(v.subVariations)) {
-            for (const sv of v.subVariations) {
-              if (sv.moves) addLine(sv.moves);
-            }
-          }
-        }
-      }
-    }
-  }
-
-  // Classic sharp opening theory lines (Fried Liver, Traxler, Polerio, Evans, King's Gambit, etc.)
-  const extraLines = [
-    ['e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Nxd5','Nxf7','Kxf7','Qf3','Ke6','Nc3','Nb4'],
-    ['e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Na5','Bb5','c6','dxc6','bxc6','Be2','h6'],
-    ['e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','Bc5','Nxf7','Bxf2','Kxf2','Nxe4'],
-    ['e4','e5','Nf3','Nc6','Bc4','Bc5','b4','Bxb4','c3','Ba5','d4'],
-    ['e4','e5','f4','exf4','Nf3','g5','Bc4'],
-    ['e4','e5','Nf3','Nf6','Nxe5','Nc6','Nxc6','dxc6'],
-    ['d4','d5','c4','e6','Nc3','Nf6','Bg5','Be7'],
-    ['d4','Nf6','c4','g6','Nc3','Bg7','e4','d6']
-  ];
-  for (const ln of extraLines) addLine(ln);
-
-  _LIVE_BOOK_SET = set;
-  return set;
-}
-
 function isLiveBookMove(plyIdx) {
-  if (!app.engine || !app.engine.history || plyIdx < 0 || plyIdx >= app.engine.history.length || plyIdx >= 16) return false;
-  if (app.engine.startFen && !app.engine.startFen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR')) return false;
-  const set = _getLiveBookSet();
-  let key = '';
-  for (let i = 0; i <= plyIdx; i++) {
-    const tok = _normBookSan(app.engine.history[i].san);
-    if (!tok) return false;
-    key = key ? (key + ' ' + tok) : tok;
-  }
-  return set.has(key);
-}
-
-function detectLivePieceSacrifice(plyIdx) {
   if (!app.engine || !app.engine.history || plyIdx < 0 || plyIdx >= app.engine.history.length) return false;
-  const sim = new ChessEngine(app.engine.startFen || undefined);
-  for (let i = 0; i < plyIdx; i++) {
-    const prevH = app.engine.history[i];
-    if (prevH) sim.makeMove(prevH.from !== undefined ? prevH : prevH.move);
-  }
   const h = app.engine.history[plyIdx];
-  const mv = h.from !== undefined ? h : h.move;
-  const mover = sim.turn;
-  const opp = mover === 'w' ? 'b' : 'w';
-  const piece = sim.board[mv.from];
-  const captured = sim.board[mv.to];
-  if (!piece || piece[1] === 'P' || piece[1] === 'K') return false;
-  const PVAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
-  const movedVal = PVAL[piece[1]] || 0;
-  const capVal = captured ? (PVAL[captured[1]] || 0) : 0;
-  const rec = sim.makeMove(mv);
-  if (!rec) return false;
-  const oppMoves = sim.generateLegalMoves(opp);
-  const canRecapture = oppMoves.some(om => om.to === mv.to);
-  // Piece moved onto a square where opponent can legally take it for a net material loss >= 180cp
-  if (canRecapture && (movedVal - capVal) >= 180) {
-    return true;
+  if (!h || !h.san) return false;
+  let fenBefore = plyIdx === 0
+    ? (app.engine.startFen || START_FEN)
+    : (app.engine.history[plyIdx - 1] && app.engine.history[plyIdx - 1].fen);
+  let fenAfter = h.fen;
+  if (!fenBefore || !fenAfter) {
+    const sim = new ChessEngine(app.engine.startFen || undefined);
+    for (let i = 0; i < plyIdx; i++) {
+      const prevH = app.engine.history[i];
+      if (prevH) sim.makeMove(prevH.from !== undefined ? prevH : prevH.move);
+    }
+    fenBefore = sim.toFEN();
+    sim.makeMove(h.from !== undefined ? h : h.move);
+    fenAfter = sim.toFEN();
   }
-  return false;
+  return GameReviewer.lookupBookMove(fenBefore, fenAfter, h.san, 0).isBook;
 }
 
-function classifyLiveMoveResult(plyIdx, beforeCp, beforeMate, afterCp, afterMate, isRealEngine) {
+function classifyLiveMoveResult(plyIdx, onceki, res, once, sonra, isRealEngine) {
   const h = app.engine.history[plyIdx];
-  const mv = h.from !== undefined ? h : h.move;
-  const mover = h.piece[0];
-  const isBook = isLiveBookMove(plyIdx);
-  const isSac = detectLivePieceSacrifice(plyIdx);
+  const playedRec = (sonra && sonra.history && sonra.history[plyIdx]) || h;
+  const mv = playedRec.from !== undefined ? playedRec : playedRec.move;
+  const mover = playedRec.piece ? playedRec.piece[0] : (once ? once.turn : 'w');
 
-  const wBefore = mover === 'w' ? cpToWinPercent(beforeCp, beforeMate) : 100 - cpToWinPercent(beforeCp, beforeMate);
-  const wAfter = mover === 'w' ? cpToWinPercent(afterCp, afterMate) : 100 - cpToWinPercent(afterCp, afterMate);
-  const drop = Math.max(0, wBefore - wAfter);
-  const moverCpAfter = mover === 'w' ? (afterCp || 0) : -(afterCp || 0);
-  const moverMateAfter = (afterMate !== null && afterMate !== undefined) ? (mover === 'w' ? afterMate : -afterMate) : null;
+  const bestLine = onceki && onceki.lines && onceki.lines.length > 0 ? onceki.lines[0] : null;
+  const secondLine = onceki && onceki.lines && onceki.lines.length > 1 ? onceki.lines[1] : null;
+  const bestSan = bestLine ? bestLine.san : null;
+  const bestUci = bestLine ? (bestLine.uci || '') : (onceki && onceki.hamle ? onceki.hamle : '');
+  const playedUci = ChessEngine.moveToUCI(mv);
+  const stripSan = s => String(s || '').trim().replace(/[+#!?]+$/g, '');
+  const isBestMatch = Boolean(
+    (bestSan && playedRec.san && stripSan(playedRec.san) === stripSan(bestSan)) ||
+    (bestUci && playedUci && playedUci.toLowerCase() === bestUci.toLowerCase())
+  );
+  const statusAfter = sonra ? sonra.getGameStatus() : null;
+  const isCheckmateMove = Boolean((statusAfter && statusAfter.over && statusAfter.type === 'checkmate') || (h.san && h.san.endsWith('#')));
 
-  let classification = 'good', symbol = '○', label = 'İyi', cssClass = 'cls-good';
-  if (h.san && h.san.endsWith('#')) {
-    classification = 'best'; symbol = '★'; label = 'Mat!'; cssClass = 'cls-best';
-  } else if (isSac && isRealEngine && ((moverMateAfter !== null && moverMateAfter > 0) || (drop <= 6.5 && moverCpAfter >= -60))) {
-    // Real-engine-verified sound sacrifice -> Brilliant (!!)
-    classification = 'brilliant'; symbol = '!!'; label = 'Müthiş'; cssClass = 'cls-brilliant';
-  } else if (isBook) {
-    classification = 'book'; symbol = 'K'; label = 'Kitap'; cssClass = 'cls-book';
-  } else if (moverMateAfter !== null && moverMateAfter > 0 && drop <= 2.0) {
-    classification = 'great'; symbol = '!'; label = 'Harika'; cssClass = 'cls-great';
-  } else if (drop <= 1.8) {
-    classification = 'best'; symbol = '★'; label = 'En İyi'; cssClass = 'cls-best';
-  } else if (drop <= 4.5) {
-    classification = 'excellent'; symbol = '✓'; label = 'Mükemmel'; cssClass = 'cls-excellent';
-  } else if (drop <= 9.0) {
-    classification = 'good'; symbol = '○'; label = 'İyi'; cssClass = 'cls-good';
-  } else if (drop <= 16.0) {
-    classification = 'inaccuracy'; symbol = '?!'; label = 'Hata'; cssClass = 'cls-inaccuracy';
-  } else if (drop <= 26.0) {
-    classification = 'mistake'; symbol = '?'; label = 'Yanlış'; cssClass = 'cls-mistake';
-  } else {
-    classification = 'blunder'; symbol = '??'; label = 'Vahim Hata'; cssClass = 'cls-blunder';
+  const evalInfo = GameReviewer.classifyMove({
+    fenBefore: once ? once.toFEN() : (plyIdx === 0 ? (app.engine.startFen || START_FEN) : (app.engine.history[plyIdx - 1]?.fen || '')),
+    fenAfter: sonra ? sonra.toFEN() : (h.fen || ''),
+    engBefore: once || null,
+    engAfter: sonra || null,
+    playedRec: mv,
+    playedSan: playedRec.san,
+    playedUci,
+    color: mover,
+    evalBeforeCp: onceki ? onceki.cp : 0,
+    evalBeforeMate: onceki ? onceki.mate : null,
+    evalAfterCp: res ? res.cp : 0,
+    evalAfterMate: res ? res.mate : null,
+    bestSan,
+    bestUci,
+    secondLine,
+    isCheckmateMove,
+    isConsistentBest: isBestMatch
+  });
+
+  let clsKey = evalInfo.clsKey;
+  if (clsKey === 'brilliant' && !isRealEngine) {
+    clsKey = isCheckmateMove ? 'best' : 'best';
   }
+  const meta = MOVE_CLASSIFICATIONS[clsKey] || MOVE_CLASSIFICATIONS.good;
+  const label = isCheckmateMove ? 'Mat!' : meta.labelTr;
 
   return {
     san: h.san,
     toSq: sqToAlg(mv.to),
-    evalCp: afterCp,
-    mate: afterMate,
-    evalText: formatEvalShort(afterCp, afterMate),
-    classification,
-    symbol,
+    evalCp: res ? res.cp : 0,
+    mate: res ? res.mate : null,
+    evalText: formatEvalShort(res ? res.cp : 0, res ? res.mate : null),
+    classification: clsKey,
+    symbol: meta.symbol,
     label,
-    cssClass,
-    winDrop: Math.round(drop * 10) / 10,
+    cssClass: meta.cssClass,
+    winDrop: evalInfo.winDrop,
     fromRealEngine: Boolean(isRealEngine),
     pending: false
   };
@@ -109085,14 +109054,16 @@ function syncLiveMoveEvalFromEngine(res, onceki, once, sonra) {
   if (!res || app.mode !== 'analysis' || app.reviewActive || app.retryActive) return;
   if (!app.engine || !app.engine.history || app.viewPly <= 0 || app.viewPly > app.engine.history.length) return;
   const plyIdx = app.viewPly - 1;
-  const updated = classifyLiveMoveResult(plyIdx, onceki.cp, onceki.mate, res.cp, res.mate, true);
+  const isRealEngine = Boolean(res && (res.source === 'zoktan' || res.source === 'terminal') && onceki && !onceki.iptal);
+  const updated = classifyLiveMoveResult(plyIdx, onceki, res, once, sonra, isRealEngine);
   updated.kayit = app.engine.history[plyIdx];
   app.analysisMoveEvals[plyIdx] = updated;
   renderLiveMoveEval(plyIdx, updated);
 
+  const enIyiUci = (onceki && onceki.lines && onceki.lines[0] && onceki.lines[0].uci) || (onceki && onceki.hamle) || '';
   if (canliAnalizHamleleri.has(updated.kayit) &&
       tuzakliAdayi(updated.classification, once.toFEN(), sonra.toFEN(), updated.san)) {
-    void canliTuzakliHamle(plyIdx, updated, once, sonra, onceki.hamle);
+    void canliTuzakliHamle(plyIdx, updated, once, sonra, enIyiUci);
   }
 }
 
